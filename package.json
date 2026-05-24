@@ -1,0 +1,22 @@
+{
+  "name": "paint-app",
+  "version": "1.0.0",
+  "description": "A Paint app for macOS",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^42.2.0",
+    "electron-builder": "^26.8.1"
+  },
+  "dependencies": {
+    "fabric": "^7.4.0",
+    "heic-convert": "^2.1.0",
+    "sharp": "^0.34.5"
+  }
+}

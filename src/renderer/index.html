@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Paint</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="theme-dark">
+  <div id="titlebar">
+    <div id="titlebar-drag"></div>
+    <span id="title">Paint</span>
+  </div>
+
+  <div id="toolbar">
+    <!-- Selection tools -->
+    <div class="tool-group">
+      <button id="tool-select" class="tool-btn active" title="Move / Select (V)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+      </button>
+      <button id="tool-rect-select" class="tool-btn" title="Rectangle Select (M)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2"><rect x="3" y="3" width="18" height="18" rx="1"/></svg>
+      </button>
+      <button id="tool-lasso" class="tool-btn" title="Lasso Select (L)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c1.5 0 2.9-.3 4.2-.9"/><circle cx="18" cy="18" r="3"/></svg>
+      </button>
+    </div>
+
+    <div class="tool-separator"></div>
+
+    <!-- Drawing tools -->
+    <div class="tool-group">
+      <button id="tool-brush" class="tool-btn" title="Brush (B)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+      </button>
+      <button id="tool-eraser" class="tool-btn" title="Eraser (E)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 20H7L3 16l10-10 7 7-4 4"/><path d="M6.5 17.5l4-4"/></svg>
+      </button>
+      <button id="tool-fill" class="tool-btn" title="Fill / Bucket (G)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22l1-1h3l9-9-4-4-9 9v3l-1 1"/><path d="M7 14l4 4"/><path d="M19 11c1.5 1.5 2 3.5 0 5.5s-4 0-5.5-1.5"/></svg>
+      </button>
+      <button id="tool-eyedropper" class="tool-btn" title="Eyedropper / Color Picker (I)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22l1-1 4-1 9-9-4-4-9 9-1 4 1 1z"/><path d="M15 5l4 4"/><circle cx="19" cy="5" r="2"/></svg>
+      </button>
+    </div>
+
+    <div class="tool-separator"></div>
+
+    <!-- Shape tools -->
+    <div class="tool-group">
+      <button id="tool-line" class="tool-btn" title="Line Tool (/)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="20" x2="20" y2="4"/></svg>
+      </button>
+      <button id="tool-rect" class="tool-btn" title="Rectangle (U)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/></svg>
+      </button>
+      <button id="tool-ellipse" class="tool-btn" title="Ellipse (O)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="10" ry="7"/></svg>
+      </button>
+      <button id="tool-arrow" class="tool-btn" title="Arrow (A)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="20" x2="20" y2="4"/><polyline points="14,4 20,4 20,10"/></svg>
+      </button>
+    </div>
+
+    <div class="tool-separator"></div>
+
+    <!-- Text tool -->
+    <div class="tool-group">
+      <button id="tool-text" class="tool-btn" title="Text Tool (T)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4,7 4,4 20,4 20,7"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
+      </button>
+    </div>
+
+    <div class="tool-separator"></div>
+
+    <!-- Actions -->
+    <div class="tool-group">
+      <button id="btn-crop" class="action-btn" title="Crop to Selection">Crop</button>
+      <button id="btn-resize" class="action-btn" title="Resize Canvas">Resize</button>
+    </div>
+
+    <div class="tool-separator"></div>
+
+    <div class="tool-group">
+      <button id="btn-flip-h" class="action-btn" title="Flip Horizontal">Flip H</button>
+      <button id="btn-flip-v" class="action-btn" title="Flip Vertical">Flip V</button>
+      <button id="btn-rotate-cw" class="action-btn" title="Rotate 90 Clockwise">Rot CW</button>
+      <button id="btn-rotate-ccw" class="action-btn" title="Rotate 90 Counter-clockwise">Rot CCW</button>
+    </div>
+
+    <div class="tool-separator"></div>
+
+    <div class="tool-group">
+      <button id="btn-paste-image" class="action-btn" title="Paste Image from Clipboard">Paste</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <!-- View toggles -->
+    <div class="tool-group">
+      <button id="btn-grid" class="action-btn" title="Toggle Grid (Cmd+G)">Grid</button>
+      <button id="btn-rulers" class="action-btn" title="Toggle Rulers (Cmd+R)">Rulers</button>
+      <button id="btn-transparency" class="action-btn" title="Show Transparency">Transp</button>
+      <button id="btn-theme" class="action-btn" title="Toggle Light/Dark Theme">Theme</button>
+    </div>
+
+    <div class="tool-separator"></div>
+
+    <div class="tool-group">
+      <span id="canvas-info">800 x 600</span>
+      <span id="zoom-info">100%</span>
+    </div>
+  </div>
+
+  <!-- Options bar -->
+  <div id="options-bar">
+    <!-- Brush/Eraser options -->
+    <div id="brush-options" class="option-section" style="display:none">
+      <label>Size:</label>
+      <input type="range" id="brush-size" min="1" max="100" value="5">
+      <span id="brush-size-val">5</span>
+      <label>Opacity:</label>
+      <input type="range" id="brush-opacity" min="1" max="100" value="100">
+      <span id="brush-opacity-val">100%</span>
+    </div>
+
+    <!-- Shape options -->
+    <div id="shape-options" class="option-section" style="display:none">
+      <label>Stroke:</label>
+      <input type="range" id="shape-stroke-width" min="1" max="20" value="2">
+      <span id="shape-stroke-val">2</span>
+      <label><input type="checkbox" id="shape-fill-check"> Fill</label>
+    </div>
+
+    <!-- Text options -->
+    <div id="text-options" class="option-section" style="display:none">
+      <label>Font:</label>
+      <select id="text-font"></select>
+      <label>Size:</label>
+      <input type="number" id="text-size" value="24" min="8" max="200" style="width:50px">
+      <button id="text-bold" class="text-style-btn" title="Bold">B</button>
+      <button id="text-italic" class="text-style-btn" title="Italic"><i>I</i></button>
+    </div>
+
+    <!-- Fill tolerance -->
+    <div id="fill-options" class="option-section" style="display:none">
+      <label>Tolerance:</label>
+      <input type="range" id="fill-tolerance" min="0" max="128" value="32">
+      <span id="fill-tolerance-val">32</span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <!-- Color -->
+    <div id="color-section">
+      <div id="color-swatches">
+        <div class="swatch" data-color="#000000" style="background:#000000" title="Black"></div>
+        <div class="swatch" data-color="#ffffff" style="background:#ffffff" title="White"></div>
+        <div class="swatch" data-color="#ff0000" style="background:#ff0000" title="Red"></div>
+        <div class="swatch" data-color="#00cc00" style="background:#00cc00" title="Green"></div>
+        <div class="swatch" data-color="#0066ff" style="background:#0066ff" title="Blue"></div>
+        <div class="swatch" data-color="#ffff00" style="background:#ffff00" title="Yellow"></div>
+        <div class="swatch" data-color="#ff00ff" style="background:#ff00ff" title="Magenta"></div>
+        <div class="swatch" data-color="#00cccc" style="background:#00cccc" title="Cyan"></div>
+        <div class="swatch" data-color="#ff8800" style="background:#ff8800" title="Orange"></div>
+        <div class="swatch" data-color="#8833ff" style="background:#8833ff" title="Purple"></div>
+        <div class="swatch" data-color="#888888" style="background:#888888" title="Gray"></div>
+        <div class="swatch" data-color="#333333" style="background:#333333" title="Dark Gray"></div>
+      </div>
+      <div id="color-pickers">
+        <label>Stroke:</label>
+        <input type="color" id="stroke-color" value="#000000" title="Stroke Color">
+        <label>Fill:</label>
+        <input type="color" id="fill-color" value="#ffffff" title="Fill Color">
+      </div>
+    </div>
+  </div>
+
+  <div id="main-area">
+    <!-- Layer panel -->
+    <div id="layer-panel">
+      <div id="layer-header">
+        <span>Layers</span>
+        <div id="layer-actions">
+          <button id="btn-add-layer" title="Add New Layer">+</button>
+          <button id="btn-del-layer" title="Delete Active Layer">-</button>
+          <button id="btn-merge-layers" title="Merge Down">M</button>
+          <button id="btn-flatten" title="Flatten All Layers">F</button>
+        </div>
+      </div>
+      <div id="layer-list"></div>
+      <div id="layer-order-btns">
+        <button id="btn-layer-up" title="Move Layer Up">Up</button>
+        <button id="btn-layer-down" title="Move Layer Down">Down</button>
+      </div>
+    </div>
+
+    <!-- Canvas area with rulers -->
+    <div id="canvas-area">
+      <div id="ruler-corner" style="display:none"></div>
+      <canvas id="ruler-h" style="display:none"></canvas>
+      <canvas id="ruler-v" style="display:none"></canvas>
+      <div id="canvas-container" class="no-rulers">
+        <div id="canvas-wrapper">
+          <canvas id="paint-canvas"></canvas>
+          <canvas id="grid-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resize Canvas Dialog -->
+  <div id="resize-dialog" class="dialog-overlay" style="display:none">
+    <div class="dialog">
+      <h3>Resize Canvas</h3>
+      <div class="dialog-body">
+        <div class="input-row"><label>Width (px):</label><input type="number" id="resize-width" min="1" max="10000"></div>
+        <div class="input-row"><label>Height (px):</label><input type="number" id="resize-height" min="1" max="10000"></div>
+        <div class="input-row"><label><input type="checkbox" id="resize-lock-ratio"> Lock aspect ratio</label></div>
+        <div class="input-row">
+          <label>Anchor:</label>
+          <div id="anchor-grid">
+            <button class="anchor-btn" data-anchor="top-left">TL</button>
+            <button class="anchor-btn" data-anchor="top-center">TC</button>
+            <button class="anchor-btn" data-anchor="top-right">TR</button>
+            <button class="anchor-btn" data-anchor="middle-left">ML</button>
+            <button class="anchor-btn active" data-anchor="middle-center">C</button>
+            <button class="anchor-btn" data-anchor="middle-right">MR</button>
+            <button class="anchor-btn" data-anchor="bottom-left">BL</button>
+            <button class="anchor-btn" data-anchor="bottom-center">BC</button>
+            <button class="anchor-btn" data-anchor="bottom-right">BR</button>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button id="resize-cancel" class="dialog-btn">Cancel</button>
+        <button id="resize-apply" class="dialog-btn primary">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resize Selection Dialog -->
+  <div id="selection-resize-dialog" class="dialog-overlay" style="display:none">
+    <div class="dialog">
+      <h3>Resize Selection</h3>
+      <div class="dialog-body">
+        <div class="input-row"><label>Mode:</label><select id="sel-resize-mode"><option value="pixel">By Pixel</option><option value="ratio">By Ratio (%)</option></select></div>
+        <div class="input-row"><label id="sel-resize-w-label">Width (px):</label><input type="number" id="sel-resize-width" min="1" max="10000"></div>
+        <div class="input-row"><label id="sel-resize-h-label">Height (px):</label><input type="number" id="sel-resize-height" min="1" max="10000"></div>
+        <div class="input-row"><label><input type="checkbox" id="sel-resize-lock" checked> Lock aspect ratio</label></div>
+      </div>
+      <div class="dialog-actions">
+        <button id="sel-resize-cancel" class="dialog-btn">Cancel</button>
+        <button id="sel-resize-apply" class="dialog-btn primary">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Dialog -->
+  <div id="export-dialog" class="dialog-overlay" style="display:none">
+    <div class="dialog">
+      <h3>Export Image</h3>
+      <div class="dialog-body">
+        <div class="input-row"><label>Format:</label><select id="export-format"><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
+        <div class="input-row" id="export-quality-row"><label>Quality:</label><input type="range" id="export-quality" min="1" max="100" value="92"><span id="export-quality-val">92%</span></div>
+        <div class="input-row"><label>Scale:</label><select id="export-scale"><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="0.5">0.5x</option></select></div>
+      </div>
+      <div class="dialog-actions">
+        <button id="export-cancel" class="dialog-btn">Cancel</button>
+        <button id="export-apply" class="dialog-btn primary">Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Resize Dialog -->
+  <div id="batch-resize-dialog" class="dialog-overlay" style="display:none">
+    <div class="dialog" style="min-width:400px">
+      <h3>Batch Resize</h3>
+      <div class="dialog-body">
+        <div class="input-row"><label>Files:</label><button id="batch-select-files" class="dialog-btn">Select Images...</button><span id="batch-file-count">0 files</span></div>
+        <div class="input-row"><label>Max Width:</label><input type="number" id="batch-width" min="1" max="10000" value="1920"></div>
+        <div class="input-row"><label>Max Height:</label><input type="number" id="batch-height" min="1" max="10000" value="1080"></div>
+        <div class="input-row"><label>Format:</label><select id="batch-format"><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
+        <div class="input-row"><label>Quality:</label><input type="range" id="batch-quality" min="1" max="100" value="85"><span id="batch-quality-val">85%</span></div>
+        <div class="input-row"><label>Output:</label><button id="batch-select-dir" class="dialog-btn">Select Folder...</button><span id="batch-dir-path">-</span></div>
+        <div id="batch-progress" style="display:none"><progress id="batch-progress-bar" max="100" value="0" style="width:100%"></progress><span id="batch-status"></span></div>
+      </div>
+      <div class="dialog-actions">
+        <button id="batch-cancel" class="dialog-btn">Cancel</button>
+        <button id="batch-apply" class="dialog-btn primary">Process</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

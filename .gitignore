@@ -1,0 +1,10 @@
+.idea
+.vscode
+.DS_Store
+**/.DS_Store
+
+node_modules
+docs
+*.md
+!README.md
+
