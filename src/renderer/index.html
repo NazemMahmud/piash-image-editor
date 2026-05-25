@@ -90,6 +90,7 @@
     <div class="tool-separator"></div>
 
     <div class="tool-group">
+      <button id="btn-open" class="action-btn" title="Open Image File (Cmd+O)">Open</button>
       <button id="btn-paste-image" class="action-btn" title="Paste Image from Clipboard">Paste</button>
     </div>
 
@@ -105,9 +106,14 @@
 
     <div class="tool-separator"></div>
 
-    <div class="tool-group">
+    <div class="tool-group zoom-controls">
       <span id="canvas-info">800 x 600</span>
-      <span id="zoom-info">100%</span>
+      <div class="tool-separator"></div>
+      <button id="btn-zoom-out" class="action-btn" title="Zoom Out (Cmd+-)">-</button>
+      <input type="number" id="zoom-input" value="100" min="10" max="1000" title="Zoom percentage — type a value and press Enter">
+      <span class="zoom-pct">%</span>
+      <button id="btn-zoom-in" class="action-btn" title="Zoom In (Cmd+=)">+</button>
+      <button id="btn-zoom-reset" class="action-btn" title="Reset Zoom to 100% (Cmd+0)">1:1</button>
     </div>
   </div>
 
@@ -203,6 +209,9 @@
         <div id="canvas-wrapper">
           <canvas id="paint-canvas"></canvas>
           <canvas id="grid-canvas"></canvas>
+          <div id="resize-handle-right" class="canvas-resize-handle" title="Drag to resize canvas width"></div>
+          <div id="resize-handle-bottom" class="canvas-resize-handle" title="Drag to resize canvas height"></div>
+          <div id="resize-handle-corner" class="canvas-resize-handle" title="Drag to resize canvas"></div>
         </div>
       </div>
     </div>
