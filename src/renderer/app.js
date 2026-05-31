@@ -117,6 +117,8 @@ class PaintApp {
     this.bindViewToggles();
     this.bindExportDialog();
     this.bindBatchResize();
+    this.bindCanvasResizeHandles();
+    this.bindDragDrop();
     this.updateInfo();
   }
 
@@ -149,7 +151,8 @@ class PaintApp {
 
   updateInfo() {
     document.getElementById('canvas-info').textContent = `${this.canvasWidth} x ${this.canvasHeight}`;
-    document.getElementById('zoom-info').textContent = `${Math.round(this.zoom * 100)}%`;
+    const zi = document.getElementById('zoom-input');
+    if (zi && document.activeElement !== zi) zi.value = Math.round(this.zoom * 100);
   }
 
   compositeAndDisplay() {
@@ -210,6 +213,7 @@ class PaintApp {
     };
     Object.entries(map).forEach(([id, t]) => document.getElementById(id).addEventListener('click', () => this.setTool(t)));
 
+    document.getElementById('btn-open').addEventListener('click', () => ipcRenderer.send('open-file'));
     document.getElementById('btn-crop').addEventListener('click', () => this.cropToSelection());
     document.getElementById('btn-resize').addEventListener('click', () => this.showResizeDialog());
     document.getElementById('btn-flip-h').addEventListener('click', () => this.flipSelection('horizontal'));
@@ -348,16 +352,35 @@ class PaintApp {
 
     const tool = this.currentTool;
 
-    if (tool === 'select') {
-      if (this.floatingSelection && this.isInsideFloating(pos)) {
+    // If there's a floating selection, handle drag/commit regardless of tool
+    if (this.floatingSelection) {
+      if (this.isInsideFloating(pos)) {
         this.isDragging = true;
         this.dragStart = { x: pos.x - this.floatingSelection.x, y: pos.y - this.floatingSelection.y };
-      } else { this.commitFloating(); this.clearSelection(); }
+        return;
+      } else {
+        this.commitFloating();
+      }
+    }
+
+    // If there's an active selection and user clicks inside it, lift it as floating
+    if (this.selectionActive && this.selection && (tool === 'select' || tool === 'rect-select' || tool === 'lasso')) {
+      if (pos.x >= this.selection.x && pos.x <= this.selection.x + this.selection.width &&
+          pos.y >= this.selection.y && pos.y <= this.selection.y + this.selection.height) {
+        this.createFloatingFromSelection(true);
+        this.isDragging = true;
+        this.dragStart = { x: pos.x - this.floatingSelection.x, y: pos.y - this.floatingSelection.y };
+        return;
+      }
+    }
+
+    if (tool === 'select') {
+      this.clearSelection();
     } else if (tool === 'rect-select') {
-      this.commitFloating(); this.isSelecting = true; this.selectionStart = pos;
+      this.isSelecting = true; this.selectionStart = pos;
       this.selection = { x: pos.x, y: pos.y, width: 0, height: 0 };
     } else if (tool === 'lasso') {
-      this.commitFloating(); this.isLassoing = true; this.lassoPoints = [pos];
+      this.isLassoing = true; this.lassoPoints = [pos];
     } else if (tool === 'brush' || tool === 'eraser') {
       this.isDrawing = true; this.lastPoint = pos; this.drawBrushStroke(pos, pos);
     } else if (['line','rect','ellipse','arrow'].includes(tool)) {
@@ -391,8 +414,14 @@ class PaintApp {
       this.drawShapePreview(pos);
     }
 
-    if (this.currentTool === 'select' && this.floatingSelection) {
-      this.displayCanvas.style.cursor = this.isInsideFloating(pos) ? 'move' : 'default';
+    // Show move cursor when hovering over floating selection or active selection
+    if (this.floatingSelection) {
+      this.displayCanvas.style.cursor = this.isInsideFloating(pos) ? 'move' : (this.currentTool === 'select' ? 'default' : 'crosshair');
+    } else if (this.selectionActive && this.selection) {
+      const inside = pos.x >= this.selection.x && pos.x <= this.selection.x + this.selection.width &&
+                     pos.y >= this.selection.y && pos.y <= this.selection.y + this.selection.height;
+      if (inside) this.displayCanvas.style.cursor = 'move';
+      else this.displayCanvas.style.cursor = this.currentTool === 'select' ? 'default' : 'crosshair';
     }
   }
 
@@ -486,13 +515,16 @@ class PaintApp {
   // === Flood Fill ===
 
   floodFill(startX, startY) {
+    // Read from composited display so fill matches what user sees
+    const composited = this.displayCtx.getImageData(0, 0, this.canvasWidth, this.canvasHeight);
+    const cData = composited.data;
     const ctx = this.activeLayer.ctx;
     const imgData = ctx.getImageData(0, 0, this.canvasWidth, this.canvasHeight);
     const data = imgData.data;
     const w = this.canvasWidth, h = this.canvasHeight;
 
     const idx = (startY * w + startX) * 4;
-    const targetR = data[idx], targetG = data[idx+1], targetB = data[idx+2], targetA = data[idx+3];
+    const targetR = cData[idx], targetG = cData[idx+1], targetB = cData[idx+2], targetA = cData[idx+3];
 
     // Parse fill color
     const fc = this.strokeColor;
@@ -502,10 +534,10 @@ class PaintApp {
 
     const tol = this.fillTolerance;
     const matches = (i) => {
-      return Math.abs(data[i]-targetR) <= tol &&
-             Math.abs(data[i+1]-targetG) <= tol &&
-             Math.abs(data[i+2]-targetB) <= tol &&
-             Math.abs(data[i+3]-targetA) <= tol;
+      return Math.abs(cData[i]-targetR) <= tol &&
+             Math.abs(cData[i+1]-targetG) <= tol &&
+             Math.abs(cData[i+2]-targetB) <= tol &&
+             Math.abs(cData[i+3]-targetA) <= tol;
     };
 
     const stack = [[startX, startY]];
@@ -699,11 +731,7 @@ class PaintApp {
   pasteInternal() {
     if (!this._clipboardData) return;
     const img = new Image();
-    img.onload = () => {
-      this.commitFloating();
-      this.floatingSelection = { img, x: 0, y: 0, width: this._clipboardSize.width, height: this._clipboardSize.height };
-      this.setTool('select'); this.compositeAndDisplay(); this.drawFloatingOverlay();
-    };
+    img.onload = () => { this._pasteAsFloating(img); };
     img.src = this._clipboardData;
   }
 
@@ -712,12 +740,33 @@ class PaintApp {
     if (dataUrl) {
       const img = new Image();
       img.onload = () => {
-        this.commitFloating();
-        this.floatingSelection = { img, x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight };
-        this.setTool('select'); this.compositeAndDisplay(); this.drawFloatingOverlay();
+        this._pasteAsFloating(img);
       };
       img.src = dataUrl;
     } else this.pasteInternal();
+  }
+
+  _pasteAsFloating(img) {
+    // Commit any existing floating first (bakes it into the layer)
+    this.commitFloating();
+    // Scale down if image is larger than canvas, but never resize canvas
+    let w = img.naturalWidth || img.width;
+    let h = img.naturalHeight || img.height;
+    if (w > this.canvasWidth || h > this.canvasHeight) {
+      const scale = Math.min(this.canvasWidth / w, this.canvasHeight / h);
+      w = Math.round(w * scale);
+      h = Math.round(h * scale);
+    }
+    // Offset successive pastes
+    const ox = this._lastPasteX !== undefined ? this._lastPasteX + 20 : 0;
+    const oy = this._lastPasteY !== undefined ? this._lastPasteY + 20 : 0;
+    const px = Math.min(ox, Math.max(0, this.canvasWidth - w));
+    const py = Math.min(oy, Math.max(0, this.canvasHeight - h));
+    this._lastPasteX = px; this._lastPasteY = py;
+    this.floatingSelection = { img, x: px, y: py, width: w, height: h };
+    this.setTool('select');
+    this.compositeAndDisplay();
+    this.drawFloatingOverlay();
   }
 
   // === Crop ===
@@ -860,6 +909,23 @@ class PaintApp {
     document.getElementById('btn-rulers').addEventListener('click', () => this.toggleRulers());
     document.getElementById('btn-transparency').addEventListener('click', () => this.toggleTransparency());
     document.getElementById('btn-theme').addEventListener('click', () => this.toggleTheme());
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => this.zoomIn());
+    document.getElementById('btn-zoom-out').addEventListener('click', () => this.zoomOut());
+    document.getElementById('btn-zoom-reset').addEventListener('click', () => this.zoomReset());
+
+    const zoomInput = document.getElementById('zoom-input');
+    zoomInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const val = Math.max(10, Math.min(1000, parseInt(zoomInput.value) || 100));
+        this.zoom = val / 100;
+        this.applyZoom();
+        zoomInput.blur();
+      }
+    });
+    zoomInput.addEventListener('blur', () => {
+      zoomInput.value = Math.round(this.zoom * 100);
+    });
   }
 
   toggleGrid() {
@@ -1029,9 +1095,14 @@ class PaintApp {
 
   // === File Ops ===
 
-  openImage(dataUrl) {
+  openImage(dataUrl, forceReplace) {
     const img = new Image();
     img.onload = () => {
+      // If canvas already has content (not blank), paste as floating instead
+      if (!forceReplace && this.historyIndex > 0) {
+        this._pasteAsFloating(img);
+        return;
+      }
       this.setCanvasSize(img.naturalWidth, img.naturalHeight);
       const bg = new Layer(img.naturalWidth, img.naturalHeight, 'Background');
       bg.ctx.drawImage(img, 0, 0);
@@ -1171,7 +1242,7 @@ class PaintApp {
   // === IPC ===
 
   bindIPC() {
-    ipcRenderer.on('file-opened', (e, { path, data }) => { this.currentFilePath = path; this.openImage(data); });
+    ipcRenderer.on('file-opened', (e, { path, data }) => { this.currentFilePath = path; this.openImage(data, false); });
     ipcRenderer.on('save-file', () => { if (this.currentFilePath) this.saveImage(this.currentFilePath); });
     ipcRenderer.on('save-file-as', (e, fp) => { this.saveImage(fp); });
     ipcRenderer.on('new-canvas', () => this.newCanvas());
@@ -1301,6 +1372,83 @@ class PaintApp {
     this.displayCanvas.addEventListener('contextmenu', e => {
       e.preventDefault();
       if (this.floatingSelection || (this.selectionActive && this.selection)) this.showSelectionResizeDialog();
+    });
+  }
+
+  // === Canvas Drag-Resize Handles ===
+
+  bindCanvasResizeHandles() {
+    const handleR = document.getElementById('resize-handle-right');
+    const handleB = document.getElementById('resize-handle-bottom');
+    const handleC = document.getElementById('resize-handle-corner');
+    let resizing = null;
+    let startX, startY, startW, startH;
+
+    const onDown = (type) => (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      resizing = type;
+      startX = e.clientX; startY = e.clientY;
+      startW = this.canvasWidth; startH = this.canvasHeight;
+      document.body.style.cursor =
+        type === 'right' ? 'ew-resize' : type === 'bottom' ? 'ns-resize' : 'nwse-resize';
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    };
+
+    const onMove = (e) => {
+      if (!resizing) return;
+      const dx = Math.round((e.clientX - startX) / this.zoom);
+      const dy = Math.round((e.clientY - startY) / this.zoom);
+      let newW = startW, newH = startH;
+      if (resizing === 'right' || resizing === 'corner') newW = Math.max(1, startW + dx);
+      if (resizing === 'bottom' || resizing === 'corner') newH = Math.max(1, startH + dy);
+      // Live preview: just update visual size
+      this.canvasWrapper.style.width = Math.round(newW * this.zoom) + 'px';
+      this.canvasWrapper.style.height = Math.round(newH * this.zoom) + 'px';
+    };
+
+    const onUp = (e) => {
+      if (!resizing) return;
+      const dx = Math.round((e.clientX - startX) / this.zoom);
+      const dy = Math.round((e.clientY - startY) / this.zoom);
+      let newW = startW, newH = startH;
+      if (resizing === 'right' || resizing === 'corner') newW = Math.max(1, startW + dx);
+      if (resizing === 'bottom' || resizing === 'corner') newH = Math.max(1, startH + dy);
+      resizing = null;
+      document.body.style.cursor = '';
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      if (newW !== startW || newH !== startH) {
+        this.resizeCanvas(newW, newH, 'top-left');
+      }
+    };
+
+    handleR.addEventListener('mousedown', onDown('right'));
+    handleB.addEventListener('mousedown', onDown('bottom'));
+    handleC.addEventListener('mousedown', onDown('corner'));
+  }
+
+  // === Drag & Drop Files ===
+
+  bindDragDrop() {
+    const container = this.canvasContainer;
+    container.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); });
+    container.addEventListener('drop', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        const file = files[0];
+        if (file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => { this._pasteAsFloating(img); };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
+      }
     });
   }
 }

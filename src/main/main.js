@@ -142,6 +142,8 @@ ipcMain.handle('save-image', async (event, { filePath, dataUrl }) => {
   return true;
 });
 
+ipcMain.on('open-file', () => openFile());
+
 ipcMain.on('trigger-save-as', async (event, ext) => {
   const filters = [];
   if (ext === 'jpg') filters.push({ name: 'JPEG', extensions: ['jpg'] });
@@ -154,9 +156,35 @@ ipcMain.on('trigger-save-as', async (event, ext) => {
 });
 
 ipcMain.handle('get-clipboard-image', async () => {
+  // Try image data first
   const image = clipboard.readImage();
-  if (image.isEmpty()) return null;
-  return image.toDataURL();
+  if (!image.isEmpty()) return image.toDataURL();
+
+  // Try file paths (Finder copy)
+  if (process.platform === 'darwin') {
+    const filePaths = clipboard.readBuffer('NSFilenamesPboardType');
+    if (filePaths && filePaths.length > 0) {
+      try {
+        const plist = filePaths.toString('utf8');
+        const match = plist.match(/<string>(.*?)<\/string>/);
+        if (match) {
+          const fp = match[1];
+          const ext = path.extname(fp).slice(1).toLowerCase();
+          const imgExts = ['png','jpg','jpeg','bmp','webp','heic','heif','gif','tiff','tif'];
+          if (imgExts.includes(ext)) {
+            const data = fs.readFileSync(fp);
+            if (ext === 'heic' || ext === 'heif') {
+              const converted = await heicConvert({ buffer: data, format: 'PNG' });
+              return `data:image/png;base64,${Buffer.from(converted).toString('base64')}`;
+            }
+            const mime = ext === 'jpg' ? 'jpeg' : ext;
+            return `data:image/${mime};base64,${data.toString('base64')}`;
+          }
+        }
+      } catch (e) { /* ignore parse errors */ }
+    }
+  }
+  return null;
 });
 
 ipcMain.handle('get-system-fonts', async () => {

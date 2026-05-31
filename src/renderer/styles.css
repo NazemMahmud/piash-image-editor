@@ -185,7 +185,18 @@ body {
 .tool-separator { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
 .spacer { flex: 1; }
 
-#canvas-info, #zoom-info { font-size: 11px; color: var(--text-dim); padding: 0 4px; }
+#canvas-info { font-size: 11px; color: var(--text-dim); padding: 0 4px; }
+.zoom-controls { gap: 3px; }
+#zoom-input {
+  width: 44px; height: 22px;
+  background: var(--input-bg); border: 1px solid var(--input-border);
+  color: var(--text); font-size: 11px; text-align: center;
+  border-radius: 3px; padding: 0 2px;
+  -moz-appearance: textfield;
+}
+#zoom-input::-webkit-inner-spin-button,
+#zoom-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.zoom-pct { font-size: 11px; color: var(--text-dim); margin-right: 2px; }
 
 /* --- Main Layout --- */
 #main-area { flex: 1; display: flex; overflow: hidden; }
@@ -305,6 +316,35 @@ body {
   pointer-events: none;
   z-index: 2;
   display: none;
+}
+
+/* --- Canvas Resize Handles --- */
+#resize-handle-right {
+  position: absolute;
+  top: 0; right: -6px;
+  width: 6px; height: 100%;
+  cursor: ew-resize;
+  z-index: 5;
+}
+#resize-handle-bottom {
+  position: absolute;
+  bottom: -6px; left: 0;
+  width: 100%; height: 6px;
+  cursor: ns-resize;
+  z-index: 5;
+}
+#resize-handle-corner {
+  position: absolute;
+  bottom: -8px; right: -8px;
+  width: 12px; height: 12px;
+  cursor: nwse-resize;
+  z-index: 6;
+  background: var(--btn-active);
+  border-radius: 2px;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+#resize-handle-right:hover, #resize-handle-bottom:hover {
+  background: rgba(0,120,212,0.3);
 }
 
 /* --- Dialogs --- */
